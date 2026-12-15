@@ -246,14 +246,31 @@ Make the mystery challenging but solvable through logical deduction."""
         Ensure alibis are VARIED - mix of true/false and verifiable/unverifiable.
         Ensure EVERY clue has belongs_to, reveals, and known_by_owner."""
         
-        response = await self._call_llm(
-            prompt=prompt,
-            temperature=0.8,
-            max_tokens=2048
-        )
-        
+        # The LLM occasionally returns malformed/truncated JSON, so enforce
+        # JSON mode, allow enough tokens (gpt-oss reasoning tokens count
+        # toward max_tokens), and retry a few times before giving up.
+        max_attempts = 3
+        last_error: Optional[Exception] = None
+        case_data = None
+        for attempt in range(1, max_attempts + 1):
+            try:
+                response = await self._call_llm(
+                    prompt=prompt,
+                    temperature=0.8 if attempt == 1 else 0.6,
+                    max_tokens=8192,
+                    extra_body={"response_format": {"type": "json_object"}},
+                )
+                case_data = self._parse_case_response(response.content or "")
+                break
+            except Exception as e:
+                last_error = e
+                logger.warning(f"Case generation attempt {attempt}/{max_attempts} failed: {e}")
+
+        if case_data is None:
+            logger.error(f"Error parsing case: {last_error}")
+            raise ValueError(f"Failed to generate valid case: {last_error}")
+
         try:
-            case_data = self._parse_case_response(response.content)
             # Ensure the generated date/time are used
             case_data["case_date"] = date_str
             case_data["murder_time"] = time_str

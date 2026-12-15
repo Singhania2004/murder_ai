@@ -43,6 +43,16 @@ class GroqClient(BaseLLMClient):
     ) -> LLMResponse:
         """Generate a response from chat history."""
         try:
+            # gpt-oss models are reasoning models: their hidden reasoning tokens
+            # count toward max_tokens. Keep reasoning short and add headroom so
+            # the visible answer isn't truncated (agents set limits sized for
+            # non-reasoning models like llama-3.3).
+            if "gpt-oss" in self.model_name:
+                extra_body = dict(kwargs.pop("extra_body", None) or {})
+                extra_body.setdefault("reasoning_effort", "low")
+                kwargs["extra_body"] = extra_body
+                max_tokens = max_tokens + 1024
+
             logger.debug(f"Calling Groq with model: {self.model_name}")
             logger.debug(f"Messages: {messages}")
             
