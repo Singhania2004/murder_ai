@@ -13,9 +13,9 @@ class Settings(BaseSettings):
     groq_api_key: str = Field(..., env="GROQ_API_KEY")
     
     # Model Configuration - Using confirmed working models
-    primary_model: str = "groq/llama-3.3-70b-versatile"
-    forensic_model: str = "groq/llama-3.1-8b-instant"
-    suspect_model: str = "groq/llama-3.3-70b-versatile"
+    primary_model: str = "openai/gpt-oss-120b"
+    forensic_model: str = "openai/gpt-oss-20b"
+    suspect_model: str = "openai/gpt-oss-120b"
     
     # Game Settings
     max_accusations: int = 1
